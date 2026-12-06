@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     UniqueConstraint,
+    CheckConstraint,
     func
 )
 
@@ -65,6 +66,11 @@ class DuplicateGroupMember(Base):
             "duplicate_group_id",
             "media_file_id",
             name="uq_duplicate_group_member"
+        ),
+        CheckConstraint(
+            "similarity_score IS NULL OR "
+            "(similarity_score >= 0 AND similarity_score <= 1)",
+            name="ck_duplicate_similarity_score"
         ),
     )
 
