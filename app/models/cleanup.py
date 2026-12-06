@@ -6,6 +6,7 @@ from sqlalchemy import (
     Integer,
     DateTime,
     ForeignKey,
+    UniqueConstraint,
     Text,
     func
 )
@@ -78,6 +79,14 @@ class CleanupRun(Base):
 
 class CleanupAction(Base):
     __tablename__ = "cleanup_actions"
+
+    __table_args__ = (
+    UniqueConstraint(
+        "cleanup_run_id",
+        "media_file_id",
+        name="uq_cleanup_run_media_file"
+    ),
+)
 
     id: Mapped[int] = mapped_column(
         Integer,
