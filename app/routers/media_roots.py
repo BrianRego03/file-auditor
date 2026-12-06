@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from pathlib import Path
+
 from app.database import get_db
 from app.models import MediaRoot
 
@@ -21,8 +23,27 @@ def register_media_root(
     request: MediaRootCreate,
     db: Session = Depends(get_db)
 ):
+
+    try:
+        directory = Path(request.root_path).expanduser().resolve(
+            strict=True
+        )
+    except (OSError, RuntimeError):
+        raise HTTPException(
+            status_code=400,
+            detail="Directory does not exist or cannot be accessed"
+        )
+
+    if not directory.is_dir():
+        raise HTTPException(
+            status_code=400,
+            detail="The supplied path is not a directory"
+        )
+
+    normalized_path = str(directory)
+
     existing_root = db.query(MediaRoot).filter(
-        MediaRoot.root_path == request.root_path
+        MediaRoot.root_path == normalized_path
     ).first()
 
     if existing_root:
@@ -33,7 +54,7 @@ def register_media_root(
 
     media_root = MediaRoot(
         name=request.name,
-        root_path=request.root_path
+        root_path=normalized_path
     )
 
     db.add(media_root)
