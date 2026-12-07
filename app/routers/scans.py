@@ -12,6 +12,23 @@ router = APIRouter(
     tags=["Scans"]
 )
 
+@router.get("/{scan_id}", response_model=ScanJobResponse)
+def get_scan_status(
+    scan_id: int,
+    db: Session = Depends(get_db)
+):
+    scan_job = db.query(ScanJob).filter(
+        ScanJob.id == scan_id
+    ).first()
+
+    if not scan_job:
+        raise HTTPException(
+            status_code=404,
+            detail="Scan job not found"
+        )
+
+    return scan_job
+
 
 @router.post("/{root_id}", response_model=ScanJobResponse)
 def start_scan(
