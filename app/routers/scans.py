@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import MediaRoot, ScanJob
+from app.schemas.scan import ScanJobResponse
 
 
 router = APIRouter(
@@ -12,7 +13,7 @@ router = APIRouter(
 )
 
 
-@router.post("/{root_id}")
+@router.post("/{root_id}", response_model=ScanJobResponse)
 def start_scan(
     root_id: int,
     db: Session = Depends(get_db)
