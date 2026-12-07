@@ -69,3 +69,61 @@ def get_media_roots(
     db: Session = Depends(get_db)
 ):
     return db.query(MediaRoot).all()
+
+
+@router.patch("/{root_id}/deactivate", response_model=MediaRootResponse)
+def deactivate_media_root(
+    root_id: int,
+    db: Session = Depends(get_db)
+):
+    media_root = db.query(MediaRoot).filter(
+        MediaRoot.id == root_id
+    ).first()
+
+    if not media_root:
+        raise HTTPException(
+            status_code=404,
+            detail="Media root not found"
+        )
+
+    if not media_root.is_active:
+        raise HTTPException(
+            status_code=400,
+            detail="Media root is already inactive"
+        )
+
+    media_root.is_active = False
+
+    db.commit()
+    db.refresh(media_root)
+
+    return media_root
+
+
+@router.patch("/{root_id}/activate", response_model=MediaRootResponse)
+def activate_media_root(
+    root_id: int,
+    db: Session = Depends(get_db)
+):
+    media_root = db.query(MediaRoot).filter(
+        MediaRoot.id == root_id
+    ).first()
+
+    if not media_root:
+        raise HTTPException(
+            status_code=404,
+            detail="Media root not found"
+        )
+
+    if media_root.is_active:
+        raise HTTPException(
+            status_code=400,
+            detail="Media root is already active"
+        )
+
+    media_root.is_active = True
+
+    db.commit()
+    db.refresh(media_root)
+
+    return media_root
