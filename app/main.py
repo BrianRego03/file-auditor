@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.config import settings
 from app.routers import media_roots
+from app.routers import scans
 
 
 app = FastAPI(
@@ -11,6 +12,7 @@ app = FastAPI(
 )
 
 app.include_router(media_roots.router)
+app.include_router(scans.router)
 
 @app.get("/")
 def home():
