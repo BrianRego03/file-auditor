@@ -41,6 +41,8 @@ def process_scan_job(
 
     db.commit()
 
+    seen_relative_paths = set()
+
     try:
         for current_dir, dirnames, filenames in os.walk(
             root_path,
@@ -75,6 +77,12 @@ def process_scan_job(
                             scan_job.files_skipped += 1
                             continue
 
+                        relative_path = resolved_path.relative_to(
+                                                root_path
+                                            ).as_posix()
+
+                        seen_relative_paths.add(relative_path)
+
                         metadata = extract_image_metadata(resolved_path)
 
                         if metadata is None:
@@ -84,9 +92,7 @@ def process_scan_job(
                         file_stat = resolved_path.stat()
                         file_hash = calculate_sha256(resolved_path)
 
-                        relative_path = resolved_path.relative_to(
-                            root_path
-                        ).as_posix()
+
 
                         media_file = db.query(MediaFile).filter(
                             MediaFile.root_id == media_root.id,
