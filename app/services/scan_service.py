@@ -132,6 +132,14 @@ def process_scan_job(
                 except Exception:
                     scan_job.errors_count += 1
 
+        indexed_files = db.query(MediaFile).filter(
+            MediaFile.root_id == media_root.id
+        ).all()
+
+        for indexed_file in indexed_files:
+            if indexed_file.relative_path not in seen_relative_paths:
+                indexed_file.is_available = False
+
         media_root.last_scanned_at = datetime.now(timezone.utc)
 
         scan_job.status = "completed"
