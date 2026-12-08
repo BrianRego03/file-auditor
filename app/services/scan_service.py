@@ -44,9 +44,13 @@ def process_scan_job(
     seen_relative_paths = set()
 
     try:
+        def handle_walk_error(error):
+            raise error
+
         for current_dir, dirnames, filenames in os.walk(
             root_path,
-            followlinks=False
+            followlinks=False,
+            onerror=handle_walk_error
         ):
             current_path = Path(current_dir)
 
