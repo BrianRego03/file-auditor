@@ -1,10 +1,11 @@
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import MediaRoot, ScanJob
 from app.schemas.scan import ScanJobResponse
+from app.services.scan_service import run_scan_job
 
 
 router = APIRouter(
@@ -33,6 +34,7 @@ def get_scan_status(
 @router.post("/{root_id}", response_model=ScanJobResponse)
 def start_scan(
     root_id: int,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     media_root = db.query(MediaRoot).filter(
@@ -59,5 +61,10 @@ def start_scan(
     db.add(scan_job)
     db.commit()
     db.refresh(scan_job)
+
+    background_tasks.add_task(
+        run_scan_job,
+        scan_job.id
+    )
 
     return scan_job
