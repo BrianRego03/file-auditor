@@ -64,61 +64,60 @@ def process_scan_job(
                 scan_job.files_found += 1
 
                 try:
-                    resolved_path = file_path.resolve(strict=True)
+                    with db.begin_nested():
+                        resolved_path = file_path.resolve(strict=True)
 
-                    # Ensure the file remains inside the registered root.
-                    resolved_path.relative_to(root_path)
+                        resolved_path.relative_to(root_path)
 
-                    if not resolved_path.is_file():
-                        scan_job.files_skipped += 1
-                        continue
+                        if not resolved_path.is_file():
+                            scan_job.files_skipped += 1
+                            continue
 
-                    metadata = extract_image_metadata(resolved_path)
+                        metadata = extract_image_metadata(resolved_path)
 
-                    if metadata is None:
-                        scan_job.files_skipped += 1
-                        continue
+                        if metadata is None:
+                            scan_job.files_skipped += 1
+                            continue
 
-                    file_stat = resolved_path.stat()
+                        file_stat = resolved_path.stat()
+                        file_hash = calculate_sha256(resolved_path)
 
-                    file_hash = calculate_sha256(resolved_path)
+                        relative_path = resolved_path.relative_to(
+                            root_path
+                        ).as_posix()
 
-                    relative_path = resolved_path.relative_to(
-                        root_path
-                    ).as_posix()
+                        media_file = db.query(MediaFile).filter(
+                            MediaFile.root_id == media_root.id,
+                            MediaFile.relative_path == relative_path
+                        ).first()
 
-                    media_file = db.query(MediaFile).filter(
-                        MediaFile.root_id == media_root.id,
-                        MediaFile.relative_path == relative_path
-                    ).first()
+                        file_data = {
+                            "filename": resolved_path.name,
+                            "original_path": str(resolved_path),
+                            "relative_path": relative_path,
+                            "extension": resolved_path.suffix.lower(),
+                            "mime_type": metadata["mime_type"],
+                            "file_size": file_stat.st_size,
+                            "width": metadata["width"],
+                            "height": metadata["height"],
+                            "modified_at": datetime.fromtimestamp(
+                                file_stat.st_mtime,
+                                tz=timezone.utc
+                            ),
+                            "sha256": file_hash,
+                            "is_available": True
+                        }
 
-                    file_data = {
-                        "filename": resolved_path.name,
-                        "original_path": str(resolved_path),
-                        "relative_path": relative_path,
-                        "extension": resolved_path.suffix.lower(),
-                        "mime_type": metadata["mime_type"],
-                        "file_size": file_stat.st_size,
-                        "width": metadata["width"],
-                        "height": metadata["height"],
-                        "modified_at": datetime.fromtimestamp(
-                            file_stat.st_mtime,
-                            tz=timezone.utc
-                        ),
-                        "sha256": file_hash,
-                        "is_available": True
-                    }
+                        if media_file:
+                            for key, value in file_data.items():
+                                setattr(media_file, key, value)
+                        else:
+                            media_file = MediaFile(
+                                root_id=media_root.id,
+                                **file_data
+                            )
 
-                    if media_file:
-                        for key, value in file_data.items():
-                            setattr(media_file, key, value)
-                    else:
-                        media_file = MediaFile(
-                            root_id=media_root.id,
-                            **file_data
-                        )
-
-                        db.add(media_file)
+                            db.add(media_file)
 
                     scan_job.files_processed += 1
 
