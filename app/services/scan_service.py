@@ -13,6 +13,8 @@ from app.services.image_utils import (
     extract_image_metadata
 )
 
+from app.database import SessionLocal
+
 
 def process_scan_job(
     db: Session,
@@ -140,3 +142,36 @@ def process_scan_job(
 
         db.commit()
         raise
+
+
+def run_scan_job(scan_job_id: int):
+    db = SessionLocal()
+
+    try:
+        scan_job = db.query(ScanJob).filter(
+            ScanJob.id == scan_job_id
+        ).first()
+
+        if not scan_job:
+            return
+
+        process_scan_job(db, scan_job)
+
+    except Exception as error:
+        db.rollback()
+
+        scan_job = db.query(ScanJob).filter(
+            ScanJob.id == scan_job_id
+        ).first()
+
+        if scan_job:
+            scan_job.status = "failed"
+            scan_job.error_message = str(error)
+            scan_job.completed_at = datetime.now(timezone.utc)
+
+            db.commit()
+
+        print("Scan job failed:", error)
+
+    finally:
+        db.close()
